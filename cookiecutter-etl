@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Run this template with the newest cookiecutter on your machine (nested prompts)."""
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from _cookiecutter_resolve import resolve_cookiecutter  # noqa: E402
+
+
+def main() -> None:
+    exe, version = resolve_cookiecutter()
+    if version < (2, 3):
+        print(
+            f"Using {exe} ({version[0]}.{version[1]}) — need ≥ 2.3 for nested prompts.\n"
+            "Run: pip install -U cookiecutter  (Python 3.10+) "
+            "or use ./scaffold for one-way/bidirectional subdirs.\n"
+            sys.exit(1)
+        )
+    print(f"Using {exe} ({version[0]}.{version[1]})")
+    subprocess.run([exe, str(ROOT), *sys.argv[1:]], check=True)
+
+
+if __name__ == "__main__":
+    main()

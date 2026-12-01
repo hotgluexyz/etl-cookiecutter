@@ -1,4 +1,4 @@
-# {{ cookiecutter.source_system }} → {{ cookiecutter.target_system }} ({{ cookiecutter.mapping_style }})
+# {{ cookiecutter.source_system | default('') }} → {{ cookiecutter.target_system | default('') }} ({{ cookiecutter.mapping_style | default('') }})
 
 import os
 

@@ -14,7 +14,7 @@ OUTPUT_DIR = os.path.join(ROOT_DIR, "etl-output")
 EMPTY_MAP: dict = dict()
 
 
-{% if cookiecutter.mapping_style == "widget_custom_mapping" %}
+{% if cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "widget_custom_mapping" %}
 def load_tenant_config() -> dict:
     path = os.path.join(ROOT_DIR, "snapshots", "tenant-config.json")
     if os.path.isfile(path):
@@ -48,7 +48,7 @@ def transform_stream(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
     return mapped
 
 
-{% if cookiecutter.mapping_style == "unified_schema_accounting" %}
+{% if cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_accounting" %}
 def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
     from hotglue_models_accounting.accounting import Account
 
@@ -58,7 +58,7 @@ def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
         df.to_dict(orient="records"), Account, validate_cfg, raise_error=False
     )
     return pd.DataFrame([r.model_dump() for r in records]) if records else df
-{% elif cookiecutter.mapping_style == "unified_schema_crm" %}
+{% elif cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_crm" %}
 def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
     from hotglue_models_crm.crm import Contact
 
@@ -68,7 +68,7 @@ def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
         df.to_dict(orient="records"), Contact, validate_cfg, raise_error=False
     )
     return pd.DataFrame([r.model_dump() for r in records]) if records else df
-{% elif cookiecutter.mapping_style == "unified_schema_ecommerce" %}
+{% elif cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_ecommerce" %}
 def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
     from hotglue_models_ecommerce.ecommerce import Order
 

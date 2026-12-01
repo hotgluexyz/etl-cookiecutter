@@ -5,13 +5,13 @@ import shutil
 import sys
 import textwrap
 
-SCRIPT_KIND = "{{ cookiecutter.script_kind }}"
-BIDIRECTIONAL = "{{ cookiecutter.bidirectional }}"
-MAPPING_STYLE = "{{ cookiecutter.mapping_style }}"
-INPUT_STREAMS = "{{ cookiecutter.input_streams }}"
-OUTPUT_STREAMS = "{{ cookiecutter.output_streams }}"
-WRITE_IN = "{{ cookiecutter.write_input_streams }}"
-WRITE_OUT = "{{ cookiecutter.write_output_streams }}"
+SCRIPT_KIND = "{{ cookiecutter.script_kind | default(cookiecutter._script_kind, true) }}"
+BIDIRECTIONAL = "{{ cookiecutter._bidirectional | default(cookiecutter.bidirectional | default('no')) }}"
+MAPPING_STYLE = "{{ cookiecutter.mapping_style | default('fixed_mapping') }}"
+INPUT_STREAMS = "{{ cookiecutter.input_streams | default('') }}"
+OUTPUT_STREAMS = "{{ cookiecutter.output_streams | default('') }}"
+WRITE_IN = "{{ cookiecutter.write_input_streams | default('') }}"
+WRITE_OUT = "{{ cookiecutter.write_output_streams | default('') }}"
 
 ETL_VARIANTS = (
     "etl_basic.py",
@@ -93,10 +93,17 @@ def _stream_symbol(stream: str, *, write: bool, write_aliases: set[str]) -> str:
     return stream
 
 
-def _stream_call(stream: str, widget: bool, *, write: bool, write_aliases: set[str]) -> str:
+def _stream_call(
+    stream: str,
+    widget: bool,
+    *,
+    write: bool,
+    write_aliases: set[str],
+    indent: str,
+) -> str:
     sym = _stream_symbol(stream, write=write, write_aliases=write_aliases)
     override = f', overrides.get("{stream}")' if widget else ""
-    return f"        {sym}.map_{stream}(reader, OUTPUT_DIR{override})"
+    return f"{indent}{sym}.map_{stream}(reader, OUTPUT_DIR{override})"
 
 
 def _stream_calls_block(
@@ -105,11 +112,12 @@ def _stream_calls_block(
     *,
     write: bool,
     write_aliases: set[str],
+    indent: str,
 ) -> str:
     if not pairs:
-        return "        pass"
+        return f"{indent}pass"
     return "\n".join(
-        _stream_call(stream, widget, write=write, write_aliases=write_aliases)
+        _stream_call(stream, widget, write=write, write_aliases=write_aliases, indent=indent)
         for stream, _ in pairs
     )
 
@@ -139,11 +147,15 @@ def _patch_etl(
                 import_lines.append(f"from write_streams import {stream}")
         content = content.replace(
             "__COOKIECUTTER_READ_STREAM_CALLS__",
-            _stream_calls_block(read_pairs, widget, write=False, write_aliases=write_aliases),
+            _stream_calls_block(
+                read_pairs, widget, write=False, write_aliases=write_aliases, indent="    "
+            ),
         )
         content = content.replace(
             "__COOKIECUTTER_WRITE_STREAM_CALLS__",
-            _stream_calls_block(write_pairs, widget, write=True, write_aliases=write_aliases),
+            _stream_calls_block(
+                write_pairs, widget, write=True, write_aliases=write_aliases, indent="    "
+            ),
         )
     else:
         names = [s for s, _ in oneway_pairs]
@@ -151,7 +163,9 @@ def _patch_etl(
             import_lines.append(f"from streams import {', '.join(names)}")
         content = content.replace(
             "__COOKIECUTTER_STREAM_CALLS__",
-            _stream_calls_block(oneway_pairs, widget, write=False, write_aliases=set()),
+            _stream_calls_block(
+                oneway_pairs, widget, write=False, write_aliases=set(), indent=""
+            ),
         )
 
     if import_lines:

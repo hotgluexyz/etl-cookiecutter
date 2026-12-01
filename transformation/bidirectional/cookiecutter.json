@@ -1,0 +1,39 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "transformation",
+  "_bidirectional": "yes",
+  "mapping_style": [
+    "fixed_mapping",
+    "widget_custom_mapping",
+    "unified_schema_accounting",
+    "unified_schema_crm",
+    "unified_schema_ecommerce"
+  ],
+  "source_system": "",
+  "target_system": "",
+  "input_streams": "",
+  "output_streams": "",
+  "write_source_system": "",
+  "write_target_system": "",
+  "write_input_streams": "",
+  "write_output_streams": "",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):",
+    "mapping_style": {
+      "__prompt__": "Where do field mappings live?",
+      "fixed_mapping": "Fixed mapping — field maps live only in this repo (per-stream Python files)",
+      "widget_custom_mapping": "Hotglue widget custom mapping — user-defined field mapping set in the widget",
+      "unified_schema_accounting": "Hotglue unified accounting schema (Pydantic models)",
+      "unified_schema_crm": "Hotglue unified CRM schema (Pydantic models)",
+      "unified_schema_ecommerce": "Hotglue unified ecommerce schema (Pydantic models)"
+    },
+    "source_system": "IMPORT job — upstream system (sync input files read from):",
+    "target_system": "IMPORT job — downstream system (transformed data sent to):",
+    "input_streams": "IMPORT job — stream names to read from sync input (comma-separated):",
+    "output_streams": "IMPORT job — stream names to write (comma-separated; paired with input_streams):",
+    "write_source_system": "EXPORT job — upstream system (sync input for export direction):",
+    "write_target_system": "EXPORT job — downstream system (export destination):",
+    "write_input_streams": "EXPORT job — stream names to read (comma-separated):",
+    "write_output_streams": "EXPORT job — stream names to write (comma-separated; paired with write_input_streams):"
+  }
+}

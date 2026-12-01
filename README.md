@@ -1,45 +1,36 @@
 # hotglue ETL Cookiecutter
 
-## Recommended: `generate_etl.py`
+## Run (recommended)
 
-Asks only relevant questions (no duplicate read/one-way fields when bidirectional):
-
-```bash
-pip install click
-python generate_etl.py
-```
-
-Uses **`source_system` / `target_system`** for the one-way job or the **READ** job; **WRITE** job uses the same labels in the wizard with values stored as `write_source_system` / `write_target_system` in the template (cookiecutter needs distinct keys).
-
-## Raw `cookiecutter` prompt order
-
-| Step | Field | Notes |
-|------|--------|--------|
-| 1 | `script_kind` | **basic** stops here logically (still answer later prompts with defaults or blanks) |
-| 2 | `bidirectional` | **transformation** only — separate read/write jobs |
-| 3 | `mapping_style` | `fixed_mapping` \| `widget_custom_mapping` \| `unified_schema_{accounting,crm,ecommerce}` |
-| 4 | `source_system`, `target_system`, `input_streams`, `output_streams` | One-way **or READ job** when bidirectional |
-| 5 | `write_source_system`, … | **WRITE job only** (skip if not bidirectional) |
-
-**basic:** minimal `etl.py`; use `--no-input` or skip meaning in remaining prompts.
+Uses the **newest** `cookiecutter` on your machine (fixes `~/.local/bin` 2.1.x vs pyenv 2.6):
 
 ```bash
-cookiecutter /path/to/etl-cookiecutter --no-input \
-  repo_name=my-script script_kind=basic
+/path/to/etl-cookiecutter/cookiecutter-etl
 ```
 
-## Mapping styles
+Flow: **Basic** or **Transformation** → **One-way** or **Bidirectional** → only the prompts that apply.
 
-- **fixed_mapping** — `streams/<name>.py` with `mapping = {}`
-- **widget_custom_mapping** — tenant-config from UI; repo file for dev
-- **unified_schema_*** — + Pydantic models (vertical is in the choice name)
+## Plain `cookiecutter` can fail in another terminal
 
-Reference data works with all transformation styles (`reference_data/`).
+If `which -a cookiecutter` shows **two** paths, the first one may be **2.1.x** (no nested templates). Symptoms: `repo_name` error, or WRITE prompts on a one-way flow, or no **Transformation flow** step.
 
-## Export
+```bash
+which -a cookiecutter
+cookiecutter --version   # want ≥ 2.3
+```
 
-Singer by default via `gs.to_export`; set `DEFAULT_EXPORT_FORMAT` to `csv` or `parquet`.
+Fix PATH or use **`cookiecutter-etl`** / **`./scaffold`** above.
 
-## Agents
+If prompts look wrong after template changes, clear replay:
 
-Generated `AGENTS.md` points to [hotglue-skills](https://github.com/hotgluexyz/hotglue-skills) → **creating-hotglue-etl-scripts** (scaffold, archetypes, patterns).
+```bash
+rm -f ~/.cookiecutter_replay/etl-cookiecutter.json
+```
+
+## Direct variants (any Cookiecutter 2.x)
+
+```bash
+cookiecutter .../basic
+cookiecutter .../transformation/one-way
+cookiecutter .../transformation/bidirectional
+```
