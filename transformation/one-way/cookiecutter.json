@@ -1,0 +1,31 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "transformation",
+  "_bidirectional": "no",
+  "mapping_style": [
+    "fixed_mapping",
+    "widget_custom_mapping",
+    "unified_schema_accounting",
+    "unified_schema_crm",
+    "unified_schema_ecommerce"
+  ],
+  "source_system": "",
+  "target_system": "",
+  "input_streams": "",
+  "output_streams": "",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):",
+    "mapping_style": {
+      "__prompt__": "Where do field mappings live?",
+      "fixed_mapping": "Fixed mapping — field maps live only in this repo (per-stream Python files)",
+      "widget_custom_mapping": "Hotglue widget custom mapping — user-defined field mapping set in the widget",
+      "unified_schema_accounting": "Hotglue unified accounting schema (Pydantic models)",
+      "unified_schema_crm": "Hotglue unified CRM schema (Pydantic models)",
+      "unified_schema_ecommerce": "Hotglue unified ecommerce schema (Pydantic models)"
+    },
+    "source_system": "Upstream system name (where sync input files come from), e.g. quickbooks:",
+    "target_system": "Downstream system name (where this job sends output), e.g. snowflake:",
+    "input_streams": "Stream/table names in sync input to read (comma-separated):",
+    "output_streams": "Stream names for etl-output (comma-separated; paired with input). Unified schema: use hotglue-models class names (Account, Invoice, …) per stream:"
+  }
+}

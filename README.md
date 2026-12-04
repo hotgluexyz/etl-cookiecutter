@@ -1,26 +1,36 @@
 # hotglue ETL Cookiecutter
 
-Cookiecutter template for [hotglue](https://hotglue.xyz) Python ETL transformation scripts using [gluestick](https://docs.hotglue.com/transformation/gluestick/overview) and pandas.
+## Run (recommended)
 
-## Usage
+Uses the **newest** `cookiecutter` on your machine (fixes `~/.local/bin` 2.1.x vs pyenv 2.6):
 
 ```bash
-pip install cookiecutter
-cookiecutter https://github.com/hotgluexyz/etl-cookiecutter
+/path/to/etl-cookiecutter/cookiecutter-etl
 ```
 
-You will be prompted for:
+Flow: **Basic** or **Transformation** → **One-way** or **Bidirectional** → only the prompts that apply.
 
-- Repository name (project folder)
-- Source and target system names
-- Input tables/streams (comma-separated) and output tables/streams
+## Plain `cookiecutter` can fail in another terminal
 
-These are written as header comments at the top of `etl.py` (e.g. `Read tables: ...`, `Transform to tables: ...`).
+If `which -a cookiecutter` shows **two** paths, the first one may be **2.1.x** (no nested templates). Symptoms: `repo_name` error, or WRITE prompts on a one-way flow, or no **Transformation flow** step.
 
-## Generated project
+```bash
+which -a cookiecutter
+cookiecutter --version   # want ≥ 2.3
+```
 
-- `etl.py` — hotglue entry point
-- `requirements.txt` — gluestick and pandas
-- `tox` — pytest, ruff, and ty
-- `AGENTS.md` — guidance for AI agents (CLI, gluestick, local dev)
-- `.cursor/mcp.json` — [hotglue docs MCP](https://docs.hotglue.com/mcp) for Cursor
+Fix PATH or use **`cookiecutter-etl`** / **`./scaffold`** above.
+
+If prompts look wrong after template changes, clear replay:
+
+```bash
+rm -f ~/.cookiecutter_replay/etl-cookiecutter.json
+```
+
+## Direct variants (any Cookiecutter 2.x)
+
+```bash
+cookiecutter .../basic
+cookiecutter .../transformation/one-way
+cookiecutter .../transformation/bidirectional
+```
