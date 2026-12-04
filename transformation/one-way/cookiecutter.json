@@ -26,6 +26,6 @@
     "source_system": "Upstream system name (where sync input files come from), e.g. quickbooks:",
     "target_system": "Downstream system name (where this job sends output), e.g. snowflake:",
     "input_streams": "Stream/table names in sync input to read (comma-separated):",
-    "output_streams": "Stream names to write in etl-output (comma-separated; same order as input; blank = same as input):"
+    "output_streams": "Stream names for etl-output (comma-separated; paired with input). Unified schema: use hotglue-models class names (Account, Invoice, …) per stream:"
   }
 }

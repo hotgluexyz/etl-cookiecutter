@@ -56,8 +56,10 @@ def _write_stream_py(folder: str, stream: str, output_stream: str) -> None:
     validate_block = ""
     extra_utils = "transform_stream"
     if MAPPING_STYLE.startswith("unified_schema_"):
-        validate_block = "            df = validate_unified_records(df)\n"
-        extra_utils = "transform_stream, validate_unified_records"
+        validate_block = (
+            "            df = validate_unified_records(df, load_unified_model(output_stream))\n"
+        )
+        extra_utils = "transform_stream, load_unified_model, validate_unified_records"
     body = textwrap.dedent(
         f'''
         """Transform sync stream: {stream}"""

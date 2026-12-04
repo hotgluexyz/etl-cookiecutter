@@ -30,10 +30,10 @@
     "source_system": "IMPORT job — upstream system (sync input files read from):",
     "target_system": "IMPORT job — downstream system (transformed data sent to):",
     "input_streams": "IMPORT job — stream names to read from sync input (comma-separated):",
-    "output_streams": "IMPORT job — stream names to write (comma-separated; paired with input_streams):",
+    "output_streams": "IMPORT job — etl-output names (paired with input; unified: hotglue-models class per stream):",
     "write_source_system": "EXPORT job — upstream system (sync input for export direction):",
     "write_target_system": "EXPORT job — downstream system (export destination):",
     "write_input_streams": "EXPORT job — stream names to read (comma-separated):",
-    "write_output_streams": "EXPORT job — stream names to write (comma-separated; paired with write_input_streams):"
+    "write_output_streams": "EXPORT job — etl-output names (paired with input; unified: hotglue-models class per stream):"
   }
 }

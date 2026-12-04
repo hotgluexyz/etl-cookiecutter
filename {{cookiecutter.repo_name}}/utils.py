@@ -48,34 +48,25 @@ def transform_stream(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
     return mapped
 
 
-{% if cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_accounting" %}
-def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
-    from hotglue_models_accounting.accounting import Account
+{% if cookiecutter.mapping_style is defined and cookiecutter.mapping_style.startswith("unified_schema_") %}
+def load_unified_model(stream_name: str):
+    """Resolve Pydantic model class by etl-output stream name (must match class name in hotglue-models)."""
+{% if cookiecutter.mapping_style == "unified_schema_accounting" %}
+    from hotglue_models_accounting import accounting as unified_schema
+{% elif cookiecutter.mapping_style == "unified_schema_crm" %}
+    from hotglue_models_crm import crm as unified_schema
+{% elif cookiecutter.mapping_style == "unified_schema_ecommerce" %}
+    from hotglue_models_ecommerce import ecommerce as unified_schema
+{% endif %}
+    return getattr(unified_schema, stream_name)
 
+
+def validate_unified_records(df: pd.DataFrame, model) -> pd.DataFrame:
+    """Validate rows against a hotglue-models Pydantic class."""
     validate_cfg = dict()
     validate_cfg["timezone"] = "UTC"
     records = gs.validate_model(
-        df.to_dict(orient="records"), Account, validate_cfg, raise_error=False
-    )
-    return pd.DataFrame([r.model_dump() for r in records]) if records else df
-{% elif cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_crm" %}
-def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
-    from hotglue_models_crm.crm import Contact
-
-    validate_cfg = dict()
-    validate_cfg["timezone"] = "UTC"
-    records = gs.validate_model(
-        df.to_dict(orient="records"), Contact, validate_cfg, raise_error=False
-    )
-    return pd.DataFrame([r.model_dump() for r in records]) if records else df
-{% elif cookiecutter.mapping_style is defined and cookiecutter.mapping_style == "unified_schema_ecommerce" %}
-def validate_unified_records(df: pd.DataFrame) -> pd.DataFrame:
-    from hotglue_models_ecommerce.ecommerce import Order
-
-    validate_cfg = dict()
-    validate_cfg["timezone"] = "UTC"
-    records = gs.validate_model(
-        df.to_dict(orient="records"), Order, validate_cfg, raise_error=False
+        df.to_dict(orient="records"), model, validate_cfg, raise_error=False
     )
     return pd.DataFrame([r.model_dump() for r in records]) if records else df
 {% endif %}
