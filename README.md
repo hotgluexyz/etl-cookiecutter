@@ -1,36 +1,105 @@
 # hotglue ETL Cookiecutter
 
-## Run (recommended)
+Scaffold a new [hotglue](https://hotglue.com) ETL script repo: minimal starter or a layout with field mapping, streams, and tests.
 
-Uses the **newest** `cookiecutter` on your machine (fixes `~/.local/bin` 2.1.x vs pyenv 2.6):
+Repository: https://github.com/hotgluexyz/etl-cookiecutter
 
-```bash
-/path/to/etl-cookiecutter/cookiecutter-etl
-```
+**Requirements:** Python 3.10+ and Cookiecutter 2.3+.
 
-Flow: **Basic** or **Transformation** → **One-way** or **Bidirectional** → only the prompts that apply.
-
-## Plain `cookiecutter` can fail in another terminal
-
-If `which -a cookiecutter` shows **two** paths, the first one may be **2.1.x** (no nested templates). Symptoms: `repo_name` error, or WRITE prompts on a one-way flow, or no **Transformation flow** step.
+## Install
 
 ```bash
-which -a cookiecutter
-cookiecutter --version   # want ≥ 2.3
+pip install -U cookiecutter
 ```
 
-Fix PATH or use **`cookiecutter-etl`** / **`./scaffold`** above.
+## Use
 
-If prompts look wrong after template changes, clear replay:
+Cookiecutter asks a few questions and creates a **new folder** in the current directory.
 
 ```bash
-rm -f ~/.cookiecutter_replay/etl-cookiecutter.json
+cookiecutter https://github.com/hotgluexyz/etl-cookiecutter.git
 ```
 
-## Direct variants (any Cookiecutter 2.x)
+## Prompts and what they mean
+
+### Project folder name (`repo_name`)
+
+Name of the new directory that will hold your ETL repo (for example `acme-quickbooks-etl`).
+
+### Script kind
+
+| Choice | Meaning |
+|--------|---------|
+| **Simple (basic)** | One small `etl.py`. No mapping, reads input data and writes data to DEFAULT_EXPORT_FORMAT (env variable), singer by default. |
+| **Transform (transformation)** | Starter for mapping connector data to another shape: `etl.py`, `utils.py`, one Python file per stream, and tests. |
+
+### Data flow (transformation only)
+
+| Choice | Meaning |
+|--------|---------|
+| **One-way** | One job direction—either import or export, not both in one template. |
+| **Bidirectional** | Two directions: an **import** job and a separate **export** job, each with its own systems and streams. |
+
+### Field mappings (`mapping_style`, transformation only)
+
+| Choice | Meaning |
+|--------|---------|
+| **fixed_mapping** | Column maps live in this repo (defaults in each stream file). |
+| **widget_custom_mapping** | Support for mappings tenants set in the hotglue UI, plus default fixed mappings like primery keys -> externalIds |
+| **unified_schema_accounting** | Output rows follow hotglue’s unified **accounting** models (Pydantic). |
+| **unified_schema_crm** | Unified **CRM** models. |
+| **unified_schema_ecommerce** | Unified **ecommerce** models. |
+
+### Systems and streams (transformation)
+
+- **Upstream / source system** — Connector (or side) you **read** sync input from (example: `quickbooks`).
+- **Downstream / target system** — Where transformed data is **for** (example: `snowflake`). Used in comments and docs; your flow config in hotglue still wires the real connectors.
+- **Input streams** — Table/stream names in sync input, comma-separated (example: `customers,invoices`).
+- **Output streams** — Names for files written to `etl-output`, comma-separated. If you leave them empty, they default to the same as input. For unified schema, each name must be a **Pydantic model class** from the matching hotglue-models package in `requirements.txt` (example: `Account,Invoice` for accounting). Generated stream files import that class and validate rows against it.
+
+**Bidirectional** adds the same four fields again for the **export** job (`write_source_system`, `write_target_system`, `write_input_streams`, `write_output_streams`).
+
+After generation, the tool creates stub `map_<stream>.py` files and wires them into `etl.py`. Edit those files and `utils.py` for your real mapping logic.
+
+## Job folders (local layout)
+
+On a hotglue job (or when you run `etl.py` locally), files live under **`ROOT_DIR`** (defaults to the current directory). Generated scripts use these subfolders:
+
+| Folder on disk | Role |
+|----------------|------|
+| **`sync-output/`** | **Sync input** — files from the upstream sync (tap or source connector). Your script reads from here. One file per stream (name before the iso datetime is the stream name, e.g. `customers-{iso datetime}.parquet` → stream `customers`). |
+| **`etl-output/`** | **ETL output** — what your script writes after transforming data. Downstream steps (e.g. target connector) read from here. |
+| **`snapshots/`** | **Snapshots** — optional state kept between runs (last-seen rows, tenant config, etc.). Basic scripts define this path; transformation scripts may use it for widget mappings (`tenant-config.json`) or your own `gluestick` snapshot helpers. |
+
+### Reading input with gluestick
+
+Script uses `gluestick.Reader` by default.`reader.get("stream_name")` where `stream_name` matches the file basename (without extension), looks in `sync-output/` and only picks up **`.csv`** and **`.parquet`** files. Other formats are ignored unless you read them yourself.
+
+### Writing output with gluestick
+
+`gluestick.to_export()` writes under `etl-output/`. Format is controlled by **`DEFAULT_EXPORT_FORMAT`** (default **`singer`**, the usual hotglue target format).
+
+Supported values:
+
+| `DEFAULT_EXPORT_FORMAT` | What you get |
+|-------------------------|--------------|
+| **`singer`** (default) | Singer records for the target connector |
+| **`parquet`** | `.parquet` (zstd compression) |
+| **`json`** | `.json` (array of records) |
+| **`jsonl`** | `.jsonl` (one JSON object per line) |
+| **`csv`** | `.csv` (any other value also falls back to CSV) |
+
+Pass `export_format="parquet"` (or another value) on a single `to_export()` call to override the env var for that stream.
+
+## After you generate
+
+Create a virtual environment in your repo and install the requirements, it works with Hotglue transformation library 'Gluestick' by default.
 
 ```bash
-cookiecutter .../basic
-cookiecutter .../transformation/one-way
-cookiecutter .../transformation/bidirectional
+cd your-repo-name
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
+
+Transformation repos include `tests/` stubs. Point hotglue at `etl.py` in your flow like any other custom ETL script.

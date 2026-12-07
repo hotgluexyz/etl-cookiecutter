@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from _cookiecutter_resolve import resolve_cookiecutter  # noqa: E402
+from _cookiecutter_resolve import ensure_supported_runtime  # noqa: E402
 
 try:
     import click
@@ -124,7 +124,7 @@ def main(output_dir: str) -> None:
             ctx["source_system"], ctx["target_system"] = s, t
             ctx["input_streams"], ctx["output_streams"] = i, o
 
-    exe, _ = resolve_cookiecutter()
+    exe, _ = ensure_supported_runtime()
     args = [exe, str(template_dir), "--no-input", "-o", output_dir]
     for key, value in ctx.items():
         args.append(f"{key}={value}")

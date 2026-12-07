@@ -50,7 +50,9 @@ def transform_stream(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
 
 {% if cookiecutter.mapping_style is defined and cookiecutter.mapping_style.startswith("unified_schema_") %}
 def load_unified_model(stream_name: str):
-    """Resolve Pydantic model class by etl-output stream name (must match class name in hotglue-models)."""
+    """Resolve a hotglue-models Pydantic class by etl-output stream name (class name in the models package)."""
+    # TODO(agent): Prefer explicit `from <models_module> import <Model>` in each stream file.
+    # If you use this helper, verify stream_name exists on the unified schema module first.
 {% if cookiecutter.mapping_style == "unified_schema_accounting" %}
     from hotglue_models_accounting import accounting as unified_schema
 {% elif cookiecutter.mapping_style == "unified_schema_crm" %}

@@ -1,11 +1,15 @@
-"""Pick the newest `cookiecutter` executable on PATH."""
+"""Pick the newest `cookiecutter` executable on PATH and enforce version requirements."""
 from __future__ import annotations
 
 import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+MIN_PYTHON = (3, 10)
+MIN_COOKIECUTTER = (2, 3)
 
 
 def _version(exe: str) -> tuple[int, int]:
@@ -53,9 +57,28 @@ def resolve_cookiecutter() -> tuple[str, tuple[int, int]]:
 
     if not candidates:
         raise SystemExit(
-            "cookiecutter not found on PATH. Install Cookiecutter ≥ 2.3 "
-            "(e.g. pip install cookiecutter with Python 3.10+)."
+            f"cookiecutter not found on PATH. Install Cookiecutter "
+            f"{MIN_COOKIECUTTER[0]}.{MIN_COOKIECUTTER[1]}+ with Python "
+            f"{MIN_PYTHON[0]}.{MIN_PYTHON[1]}+ (pip install -U cookiecutter)."
         )
 
     best = max(candidates, key=lambda exe: _version(exe))
     return best, _version(best)
+
+
+def ensure_supported_runtime() -> tuple[str, tuple[int, int]]:
+    py = sys.version_info
+    if (py.major, py.minor) < MIN_PYTHON:
+        raise SystemExit(
+            f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]}+ is required; "
+            f"this script is running on {py.major}.{py.minor}."
+        )
+    exe, cc_ver = resolve_cookiecutter()
+    if cc_ver < MIN_COOKIECUTTER:
+        raise SystemExit(
+            f"Cookiecutter {MIN_COOKIECUTTER[0]}.{MIN_COOKIECUTTER[1]}+ is required; "
+            f"found {cc_ver[0]}.{cc_ver[1]} at {exe}. "
+            f"Upgrade with: pip install -U cookiecutter (Python "
+            f"{MIN_PYTHON[0]}.{MIN_PYTHON[1]}+)."
+        )
+    return exe, cc_ver

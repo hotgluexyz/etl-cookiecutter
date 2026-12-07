@@ -3,8 +3,6 @@
 import os
 import shutil
 import sys
-import textwrap
-
 SCRIPT_KIND = "{{ cookiecutter.script_kind | default(cookiecutter._script_kind, true) }}"
 BIDIRECTIONAL = "{{ cookiecutter._bidirectional | default(cookiecutter.bidirectional | default('no')) }}"
 MAPPING_STYLE = "{{ cookiecutter.mapping_style | default('fixed_mapping') }}"
@@ -13,12 +11,11 @@ OUTPUT_STREAMS = "{{ cookiecutter.output_streams | default('') }}"
 WRITE_IN = "{{ cookiecutter.write_input_streams | default('') }}"
 WRITE_OUT = "{{ cookiecutter.write_output_streams | default('') }}"
 
-ETL_VARIANTS = (
-    "etl_basic.py",
-    "etl_declarative.py",
-    "etl_bidirectional.py",
-    "etl_unified.py",
-)
+UNIFIED_MODEL_MODULES = {
+    "unified_schema_accounting": "hotglue_models_accounting.accounting",
+    "unified_schema_crm": "hotglue_models_crm.crm",
+    "unified_schema_ecommerce": "hotglue_models_ecommerce.ecommerce",
+}
 
 
 def _split_tables(raw: str) -> list[str]:
@@ -53,40 +50,53 @@ def _remove(path: str) -> None:
 
 
 def _write_stream_py(folder: str, stream: str, output_stream: str) -> None:
-    validate_block = ""
     extra_utils = "transform_stream"
+    export_stream_ref = "output_stream"
+    validate_line = None
+    unified_lines: list[str] = []
+
     if MAPPING_STYLE.startswith("unified_schema_"):
-        validate_block = (
-            "            df = validate_unified_records(df, load_unified_model(output_stream))\n"
-        )
-        extra_utils = "transform_stream, load_unified_model, validate_unified_records"
-    body = textwrap.dedent(
-        f'''
-        """Transform sync stream: {stream}"""
+        model_module = UNIFIED_MODEL_MODULES[MAPPING_STYLE]
+        model_class = output_stream
+        unified_lines = [
+            f"# TODO(agent): Confirm `{model_class}` is exported from `{model_module}`",
+            "# (install the hotglue-models package from requirements.txt) before shipping.",
+            f"from {model_module} import {model_class}",
+        ]
+        validate_line = f"    df = validate_unified_records(df, {model_class})"
+        extra_utils = "transform_stream, validate_unified_records"
+        export_stream_ref = f"{model_class}.__name__"
 
-        import gluestick as gs
+    lines = [
+        f'"""Transform sync stream: {stream}"""',
+        "",
+        "import gluestick as gs",
+        "",
+        f"from utils import {extra_utils}",
+        "",
+        *unified_lines,
+        *([""] if unified_lines else []),
+        f'INPUT_STREAM = "{stream}"',
+        'MAPPING = dict(externalId="id")',
+        f'output_stream = "{output_stream}"',
+        "",
+        "",
+        f"def map_{stream}(reader: gs.Reader, output_dir: str, mapping=None) -> None:",
+        "    df = reader.get(INPUT_STREAM, catalog_types=True)",
+        "    if df is None or df.empty:",
+        "        return",
+        "    effective = dict(MAPPING)",
+        "    if mapping:",
+        "        effective.update(mapping)",
+        "    df = transform_stream(df, effective)",
+    ]
+    if validate_line:
+        lines.append(validate_line)
+    lines.append(f'    gs.to_export(df, {export_stream_ref}, output_dir, keys=["id"])')
 
-        from utils import {extra_utils}
-
-        INPUT_STREAM = "{stream}"
-        MAPPING = dict(externalId="id")
-        output_stream = "{output_stream}"
-
-
-        def map_{stream}(reader: gs.Reader, output_dir: str, mapping=None) -> None:
-            df = reader.get(INPUT_STREAM, catalog_types=True)
-            if df is None or df.empty:
-                return
-            effective = dict(MAPPING)
-            if mapping:
-                effective.update(mapping)
-            df = transform_stream(df, effective)
-{validate_block}            gs.to_export(df, output_stream, output_dir, keys=["id"])
-        '''
-    ).strip()
     path = os.path.join(folder, f"{stream}.py")
     with open(path, "w", encoding="utf-8") as f:
-        f.write(body + "\n")
+        f.write("\n".join(lines) + "\n")
 
 
 def _stream_symbol(stream: str, *, write: bool, write_aliases: set[str]) -> str:
@@ -178,26 +188,25 @@ def _patch_etl(
         f.write(content)
 
 
-def _select_etl_variant() -> str:
+def _finalize_etl(project: str) -> None:
+    etl_py = os.path.join(project, "etl.py")
     if SCRIPT_KIND == "basic":
-        return "etl_basic.py"
+        shutil.move(os.path.join(project, "etl_basic.py"), etl_py)
+        return
     if BIDIRECTIONAL == "yes":
-        return "etl_bidirectional.py"
+        shutil.move(os.path.join(project, "etl_bidirectional.py"), etl_py)
+        return
     if MAPPING_STYLE.startswith("unified_schema_"):
-        return "etl_unified.py"
-    return "etl_declarative.py"
+        keep, drop = "etl_unified.py", "etl_declarative.py"
+    else:
+        keep, drop = "etl_declarative.py", "etl_unified.py"
+    _remove(os.path.join(project, drop))
+    shutil.move(os.path.join(project, keep), etl_py)
 
 
 def main() -> None:
     project = os.getcwd()
-    selected = _select_etl_variant()
-
-    for name in ETL_VARIANTS:
-        path = os.path.join(project, name)
-        if name == selected:
-            shutil.move(path, os.path.join(project, "etl.py"))
-        else:
-            _remove(path)
+    _finalize_etl(project)
 
     for stale in (
         "mapping.json",
@@ -217,7 +226,6 @@ def main() -> None:
             "streams",
             "tests/test_mappings.py",
             "tests/fixtures",
-            "__smoke-tests__",
         ):
             _remove(os.path.join(project, rel))
         return
