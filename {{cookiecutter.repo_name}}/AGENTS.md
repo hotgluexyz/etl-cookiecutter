@@ -9,6 +9,6 @@ Bidirectional: `JOB_TYPE=read` → `read_streams/`; `JOB_TYPE=write` (default) �
 {% endif %}
 {% set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) %}
 {% if mapping_style.startswith("unified_schema_") %}
-Unified schema: each **output** stream must be a **model class** from the pinned hotglue-models package in `requirements.txt`. Resolve `# TODO(agent): Confirm …` in stream files before shipping.
+Unified schema: each **output** stream must be a **model class** from the pinned hotglue-models package in `requirements.txt`. Resolve `# TODO: Confirm …` in stream files before shipping.
 {% endif %}
 {% endif %}

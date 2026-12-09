@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 import os
-from typing import Dict
 
 import gluestick as gs
 import pandas as pd
@@ -13,9 +11,12 @@ ROOT_DIR = os.environ.get("ROOT_DIR", ".")
 OUTPUT_DIR = os.path.join(ROOT_DIR, "etl-output")
 EMPTY_MAP: dict = dict()
 
+{%- set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) -%}
+{%- if mapping_style == "widget_custom_mapping" %}
 
-{% set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) %}
-{% if mapping_style == "widget_custom_mapping" %}
+import json
+from typing import Dict
+
 DEFAULT_FIELD_MAP: dict = dict(externalId="id")
 
 
@@ -97,8 +98,8 @@ def run_widget_streams(reader: gs.Reader, output_dir: str, flow_id: str) -> None
             effective.update(tenant_fields)
         df = transform_stream(df, effective)
         out_name = export_stream_for(sync_stream, flow_id)
-        gs.to_export(df, out_name, output_dir, keys=["id"])
-{% endif %}
+        gs.to_export(df, out_name, output_dir, keys=["externalId"])
+{%- endif %}
 
 
 def transform_stream(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
@@ -109,29 +110,28 @@ def transform_stream(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
     if present:
         mapped = mapped[present]
     return mapped
+{%- if mapping_style.startswith("unified_schema_") %}
 
 
-{% if mapping_style is defined and mapping_style.startswith("unified_schema_") %}
 def load_unified_model(stream_name: str):
     """Resolve a hotglue-models Pydantic class by etl-output stream name (class name in the models package)."""
-    # TODO(agent): Prefer explicit `from <models_module> import <Model>` in each stream file.
+    # TODO: Prefer explicit `from <models_module> import <Model>` in each stream file.
     # If you use this helper, verify stream_name exists on the unified schema module first.
-{% if mapping_style == "unified_schema_accounting" %}
+{%- if mapping_style == "unified_schema_accounting" %}
     from hotglue_models_accounting import accounting as unified_schema
-{% elif mapping_style == "unified_schema_crm" %}
+{%- elif mapping_style == "unified_schema_crm" %}
     from hotglue_models_crm import crm as unified_schema
-{% elif mapping_style == "unified_schema_ecommerce" %}
+{%- elif mapping_style == "unified_schema_ecommerce" %}
     from hotglue_models_ecommerce import ecommerce as unified_schema
-{% endif %}
+{%- endif %}
     return getattr(unified_schema, stream_name)
 
 
 def validate_unified_records(df: pd.DataFrame, model) -> pd.DataFrame:
     """Validate rows against a hotglue-models Pydantic class."""
-    validate_cfg = dict()
-    validate_cfg["timezone"] = "UTC"
+    validate_cfg = dict(timezone="UTC")
     records = gs.validate_model(
         df.to_dict(orient="records"), model, validate_cfg, raise_error=False
     )
     return pd.DataFrame([r.model_dump() for r in records]) if records else df
-{% endif %}
+{%- endif -%}

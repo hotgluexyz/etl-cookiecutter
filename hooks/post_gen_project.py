@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 SCRIPT_KIND = "{{ cookiecutter.script_kind | default(cookiecutter._script_kind, true) }}"
@@ -165,37 +166,29 @@ def _ensure_mapping_tests(project: str) -> None:
 
 
 def _write_stream_py(folder: str, stream: str, output_stream: str) -> None:
-    widget = MAPPING_STYLE == "widget_custom_mapping"
     extra_utils = "transform_stream"
     export_stream_ref = "output_stream"
+    export_keys = '["externalId"]'
     validate_line = None
     unified_lines: list[str] = []
-
-    if widget:
-        extra_utils = "transform_stream, export_stream_for, field_mapping_key"
-        export_stream_ref = ""
 
     if MAPPING_STYLE.startswith("unified_schema_"):
         model_module = UNIFIED_MODEL_MODULES[MAPPING_STYLE]
         model_class = output_stream
         unified_lines = [
-            f"# TODO(agent): Confirm `{model_class}` is exported from `{model_module}`",
+            f"# TODO: Confirm `{model_class}` is exported from `{model_module}`",
             "# (install the hotglue-models package from requirements.txt) before shipping.",
             f"from {model_module} import {model_class}",
         ]
         validate_line = f"    df = validate_unified_records(df, {model_class})"
         extra_utils = "transform_stream, validate_unified_records"
         export_stream_ref = f"{model_class}.__name__"
+        export_keys = f'["{model_class}"]'
 
     lines = [
         f'"""Transform sync stream: {stream}"""',
         "",
         "import gluestick as gs",
-    ]
-    if widget:
-        lines.append("import os")
-    lines.extend(
-        [
         "",
         f"from utils import {extra_utils}",
         "",
@@ -203,14 +196,12 @@ def _write_stream_py(folder: str, stream: str, output_stream: str) -> None:
         *([""] if unified_lines else []),
         f'INPUT_STREAM = "{stream}"',
         'MAPPING = dict(externalId="id")',
-        ]
-    )
-    if not widget:
-        lines.extend([f'output_stream = "{output_stream}"', "", ""])
-    else:
-        lines.extend(["", ""])
+        f'output_stream = "{output_stream}"',
+        "",
+        "",
+    ]
     lines.append(
-        f"def map_{stream}(reader: gs.Reader, output_dir: str, overrides=None, mapping=None) -> None:"
+        f"def map_{stream}(reader: gs.Reader, output_dir: str, mapping=None) -> None:"
     )
     lines.extend(
         [
@@ -219,36 +210,17 @@ def _write_stream_py(folder: str, stream: str, output_stream: str) -> None:
             "        return",
         ]
     )
-    if widget:
-        lines.extend(
-            [
-                '    mapping_key = field_mapping_key(INPUT_STREAM, os.environ.get("FLOW", ""))',
-                "    effective = dict(MAPPING)",
-                "    if overrides is not None:",
-                "        tenant = overrides.get(mapping_key)",
-                "        if tenant:",
-                "            effective.update(tenant)",
-                "    elif mapping:",
-                "        effective.update(mapping)",
-            ]
-        )
-    else:
-        lines.extend(
-            [
-                "    effective = dict(MAPPING)",
-                "    if mapping:",
-                "        effective.update(mapping)",
-            ]
-        )
+    lines.extend(
+        [
+            "    effective = dict(MAPPING)",
+            "    if mapping:",
+            "        effective.update(mapping)",
+        ]
+    )
     lines.append("    df = transform_stream(df, effective)")
     if validate_line:
         lines.append(validate_line)
-    if widget:
-        lines.append(
-            '    gs.to_export(df, export_stream_for(INPUT_STREAM, os.environ.get("FLOW", "")), output_dir, keys=["id"])'
-        )
-    else:
-        lines.append(f"    gs.to_export(df, {export_stream_ref}, output_dir, keys=[\"id\"])")
+    lines.append(f"    gs.to_export(df, {export_stream_ref}, output_dir, keys={export_keys})")
 
     path = os.path.join(folder, f"{stream}.py")
     with open(path, "w", encoding="utf-8") as f:
@@ -263,20 +235,17 @@ def _stream_symbol(stream: str, *, write: bool, write_aliases: set[str]) -> str:
 
 def _stream_call(
     stream: str,
-    widget: bool,
     *,
     write: bool,
     write_aliases: set[str],
     indent: str,
 ) -> str:
     sym = _stream_symbol(stream, write=write, write_aliases=write_aliases)
-    override = ", overrides" if widget else ""
-    return f"{indent}{sym}.map_{stream}(reader, OUTPUT_DIR{override})"
+    return f"{indent}{sym}.map_{stream}(reader, OUTPUT_DIR)"
 
 
 def _stream_calls_block(
     pairs: list[tuple[str, str]],
-    widget: bool,
     *,
     write: bool,
     write_aliases: set[str],
@@ -285,7 +254,7 @@ def _stream_calls_block(
     if not pairs:
         return f"{indent}pass"
     return "\n".join(
-        _stream_call(stream, widget, write=write, write_aliases=write_aliases, indent=indent)
+        _stream_call(stream, write=write, write_aliases=write_aliases, indent=indent)
         for stream, _ in pairs
     )
 
@@ -300,9 +269,7 @@ def _patch_etl(
     with open(etl_path, encoding="utf-8") as f:
         content = f.read()
 
-    widget = MAPPING_STYLE == "widget_custom_mapping"
     import_lines: list[str] = []
-    widget_runtime = False
     if BIDIRECTIONAL == "yes":
         read_names = [s for s, _ in read_pairs]
         write_names = [s for s, _ in write_pairs]
@@ -317,17 +284,12 @@ def _patch_etl(
                 else:
                     write_import_parts.append(stream)
             import_lines.append(f"from write_streams import {', '.join(write_import_parts)}")
-        widget_runtime = widget and not read_pairs and not write_pairs
-        if widget_runtime:
-            read_block = write_block = "    run_widget_streams(reader, OUTPUT_DIR, FLOW_ID)"
-            import_lines.append("from utils import run_widget_streams")
-        else:
-            read_block = _stream_calls_block(
-                read_pairs, widget, write=False, write_aliases=write_aliases, indent="    "
-            )
-            write_block = _stream_calls_block(
-                write_pairs, widget, write=True, write_aliases=write_aliases, indent="    "
-            )
+        read_block = _stream_calls_block(
+            read_pairs, write=False, write_aliases=write_aliases, indent="    "
+        )
+        write_block = _stream_calls_block(
+            write_pairs, write=True, write_aliases=write_aliases, indent="    "
+        )
         # Replace the full indented line so every call stays inside the if/else body.
         content = content.replace(
             "    __COOKIECUTTER_READ_STREAM_CALLS__",
@@ -338,17 +300,12 @@ def _patch_etl(
             write_block,
         )
     else:
-        widget_runtime = widget and not oneway_pairs
-        if widget_runtime:
-            import_lines.append("from utils import run_widget_streams")
-            stream_block = "run_widget_streams(reader, OUTPUT_DIR, FLOW_ID)"
-        else:
-            names = [s for s, _ in oneway_pairs]
-            if names:
-                import_lines.append(f"from streams import {', '.join(names)}")
-            stream_block = _stream_calls_block(
-                oneway_pairs, widget, write=False, write_aliases=set(), indent=""
-            )
+        names = [s for s, _ in oneway_pairs]
+        if names:
+            import_lines.append(f"from streams import {', '.join(names)}")
+        stream_block = _stream_calls_block(
+            oneway_pairs, write=False, write_aliases=set(), indent=""
+        )
         content = content.replace("__COOKIECUTTER_STREAM_CALLS__", stream_block)
 
     if import_lines:
@@ -359,18 +316,33 @@ def _patch_etl(
         f.write(content)
 
 
+_ETL_STUBS = (
+    "etl_basic.py",
+    "etl_declarative.py",
+    "etl_unified.py",
+    "etl_bidirectional.py",
+    "etl_widget.py",
+)
+
+
+def _purge_etl_stubs(project: str) -> None:
+    for name in _ETL_STUBS:
+        _remove(os.path.join(project, name))
+
+
 def _finalize_etl(project: str) -> None:
     etl_py = os.path.join(project, "etl.py")
     if SCRIPT_KIND == "basic":
         shutil.move(os.path.join(project, "etl_basic.py"), etl_py)
+        _purge_etl_stubs(project)
         return
     if MAPPING_STYLE == "widget_custom_mapping":
-        for name in ("etl_declarative.py", "etl_unified.py", "etl_bidirectional.py"):
-            _remove(os.path.join(project, name))
         shutil.move(os.path.join(project, "etl_widget.py"), etl_py)
+        _purge_etl_stubs(project)
         return
     if BIDIRECTIONAL == "yes":
         shutil.move(os.path.join(project, "etl_bidirectional.py"), etl_py)
+        _purge_etl_stubs(project)
         return
     if MAPPING_STYLE.startswith("unified_schema_"):
         keep, drop = "etl_unified.py", "etl_declarative.py"
@@ -378,11 +350,24 @@ def _finalize_etl(project: str) -> None:
         keep, drop = "etl_declarative.py", "etl_unified.py"
     _remove(os.path.join(project, drop))
     shutil.move(os.path.join(project, keep), etl_py)
+    _purge_etl_stubs(project)
+
+
+def _normalize_requirements(project: str) -> None:
+    path = os.path.join(project, "requirements.txt")
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"\n{3,}", "\n\n", text.strip()) + "\n"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 def main() -> None:
     project = os.getcwd()
     _finalize_etl(project)
+    _normalize_requirements(project)
 
     for stale in (
         "mapping.json",

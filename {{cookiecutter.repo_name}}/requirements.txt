@@ -4,13 +4,14 @@ pytest
 ruff
 tox
 ty
-{% set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) %}
-{% if mapping_style.startswith("unified_schema_") %}
-{% if mapping_style == "unified_schema_accounting" %}
-hotglue-models-accounting @ git+https://gitlab.com/hotglue/hotglue-models-accounting.git
-{% elif mapping_style == "unified_schema_crm" %}
+{%- set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) -%}
+{%- if mapping_style == "unified_schema_accounting" %}
+
+hotglue-models-accounting @ git+https://gitlab.com/hotglue/hotglue-models-accounting.git@v2
+{%- elif mapping_style == "unified_schema_crm" %}
+
 hotglue-models-crm @ git+https://gitlab.com/hotglue/hotglue-models-crm.git
-{% elif mapping_style == "unified_schema_ecommerce" %}
+{%- elif mapping_style == "unified_schema_ecommerce" %}
+
 hotglue-models-ecommerce @ git+https://gitlab.com/hotglue/hotglue-models-ecommerce.git
-{% endif %}
-{% endif %}
+{%- endif %}
