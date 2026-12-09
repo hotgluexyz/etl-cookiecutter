@@ -32,9 +32,6 @@ def validate_dir(sample_dir: Path) -> None:
     if not (sample_dir / "etl.py").is_file():
         _fail(name, "missing etl.py")
 
-    for unwanted in ("tox.ini", "pyproject.toml"):
-        if (sample_dir / unwanted).exists():
-            _fail(name, f"must not include {unwanted}")
 
     for stub in ETL_STUBS:
         if (sample_dir / stub).exists():
@@ -115,11 +112,11 @@ def validate_dir(sample_dir: Path) -> None:
             _fail(name, "non-unified requirements.txt must not pin hotglue-models")
         if "unified-accounting" in name and "@v2" not in req_text:
             _fail(name, "accounting sample must pin hotglue-models-accounting @v2")
-        dev_tools = {"pytest", "ruff", "tox", "ty"}
-        for line in req_text.splitlines():
-            pkg = line.split("@")[0].split(">=")[0].split("==")[0].strip()
-            if pkg in dev_tools:
-                _fail(name, f"requirements.txt must not include dev tool: {pkg}")
+        if "pandas==1.3.5" not in req_text:
+            _fail(name, "requirements.txt must pin pandas==1.3.5")
+        for tool in ("pytest", "ruff", "tox", "ty"):
+            if tool not in req_text:
+                _fail(name, f"requirements.txt must include {tool}")
 
 
 def main() -> None:

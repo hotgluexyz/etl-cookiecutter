@@ -1,8 +1,11 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
+.tox/
 .venv/
 venv/
+*.egg-info/
 
 sync-output/
 etl-output/
