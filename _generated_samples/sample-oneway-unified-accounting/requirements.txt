@@ -1,0 +1,8 @@
+gluestick>=3.0.22
+pandas==1.3.5
+pytest
+ruff
+tox
+ty
+
+hotglue-models-accounting @ git+https://gitlab.com/hotglue/hotglue-models-accounting.git@v2
