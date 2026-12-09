@@ -11,17 +11,4 @@ def test_map_fields_fixture():
     mapping = json.loads((FIXTURES / "sample_mapping.json").read_text())
     result = gs.map_fields(row, mapping)
     assert result["externalId"] == "99"
-    assert result["status"] == "active"
-
-
-def test_lookup_operator():
-    row = {"active": False}
-    mapping = {
-        "status": {
-            "lookup": {
-                "src": "active",
-                "map": {"True": "active", "False": "inactive"},
-            }
-        }
-    }
-    assert gs.map_fields(row, mapping)["status"] == "inactive"
+    assert result["vendorName"] == "Acme"

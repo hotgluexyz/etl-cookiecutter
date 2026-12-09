@@ -38,14 +38,19 @@ def resolve_cookiecutter() -> tuple[str, tuple[int, int]]:
             seen.add(str(p))
             candidates.append(str(p))
 
-    proc = subprocess.run(
-        ["zsh", "-lc", "which -a cookiecutter 2>/dev/null || true"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    for line in proc.stdout.splitlines():
-        add(line.strip())
+    if shutil.which("zsh"):
+        try:
+            proc = subprocess.run(
+                ["zsh", "-lc", "which -a cookiecutter 2>/dev/null || true"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            proc = None
+        if proc and proc.stdout:
+            for line in proc.stdout.splitlines():
+                add(line.strip())
 
     for part in os.environ.get("PATH", "").split(os.pathsep):
         add(os.path.join(part, "cookiecutter"))
