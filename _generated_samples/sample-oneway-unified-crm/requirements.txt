@@ -1,8 +1,0 @@
-gluestick>=3.0.22
-pandas==1.3.5
-pytest
-ruff
-tox
-ty
-
-hotglue-models-crm @ git+https://gitlab.com/hotglue/hotglue-models-crm.git
