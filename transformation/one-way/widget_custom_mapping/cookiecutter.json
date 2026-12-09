@@ -1,0 +1,13 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "transformation",
+  "_bidirectional": "no",
+  "_mapping_style": "widget_custom_mapping",
+  "source_system": "",
+  "target_system": "",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):",
+    "source_system": "Upstream system (comments in etl.py only), e.g. quickbooks:",
+    "target_system": "Downstream system (comments in etl.py only), e.g. snowflake:"
+  }
+}

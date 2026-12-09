@@ -2,6 +2,7 @@
 """Run ETL cookiecutter (newest binary on PATH)."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -13,9 +14,9 @@ from _cookiecutter_resolve import ensure_supported_runtime  # noqa: E402
 
 
 def main() -> None:
-    exe, version = ensure_supported_runtime()
-    print(f"Using {exe} ({version[0]}.{version[1]})")
-    subprocess.run([exe, str(ROOT), *sys.argv[1:]], check=True)
+    _exe, version = ensure_supported_runtime()
+    print(f"Using Python scaffold (cookiecutter {version[0]}.{version[1]} via generate_etl.py)")
+    subprocess.run([sys.executable, str(ROOT / "generate_etl.py"), *sys.argv[1:]], check=True)
 
 
 if __name__ == "__main__":

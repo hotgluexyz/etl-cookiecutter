@@ -54,12 +54,12 @@ Name of the new directory that will hold your ETL repo (for example `acme-quickb
 
 - **Upstream / source system** — Connector (or side) you **read** sync input from (example: `quickbooks`).
 - **Downstream / target system** — Where transformed data is **for** (example: `snowflake`). Used in comments and docs; your flow config in hotglue still wires the real connectors.
-- **Input streams** — Table/stream names in sync input, comma-separated (example: `customers,invoices`).
+- **Input streams** — Table/stream names in sync input, comma-separated (example: `customers,invoices`). **Not asked for `widget_custom_mapping`** — streams come from tenant config at runtime (`stream_name_mapping` / `fields_map` via `run_widget_streams()` in `utils.py`).
 - **Output streams** — Names for files written to `etl-output`, comma-separated. If you leave them empty, they default to the same as input. For unified schema, each name must be a **Pydantic model class** from the matching hotglue-models package in `requirements.txt` (example: `Account,Invoice` for accounting). Generated stream files import that class and validate rows against it.
 
-**Bidirectional** adds the same four fields again for the **export** job (`write_source_system`, `write_target_system`, `write_input_streams`, `write_output_streams`).
+**Bidirectional** adds the same four fields again for the **export** job (`write_source_system`, `write_target_system`, `write_input_streams`, `write_output_streams`) — except **widget**, which only prompts for import/export **systems** (comments).
 
-After generation, the tool creates stub `map_<stream>.py` files and wires them into `etl.py`. Edit those files and `utils.py` for your real mapping logic.
+After generation, **fixed** and **unified** templates create one Python module per stream and wire them in `etl.py`. **Widget** templates ship a single `etl.py` that calls `run_widget_streams()` — no per-stream scaffold files.
 
 ## Job folders (local layout)
 
@@ -102,4 +102,4 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Transformation repos include `tests/` stubs. Point hotglue at `etl.py` in your flow like any other custom ETL script.
+Transformation repos include `tests/` stubs. Generated `AGENTS.md` links to the [creating-hotglue-etl-scripts](https://github.com/hotgluexyz/hotglue-skills/blob/main/creating-hotglue-etl-scripts/SKILL.md) skill — use that to implement mappings, not this README alone. Point hotglue at `etl.py` in your flow like any other custom ETL script.

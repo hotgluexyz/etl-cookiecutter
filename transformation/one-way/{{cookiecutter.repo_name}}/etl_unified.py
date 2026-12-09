@@ -1,4 +1,5 @@
-# {{ cookiecutter.source_system | default('') }} → {{ cookiecutter.target_system | default('') }} ({{ cookiecutter.mapping_style | default('') }})
+{% set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) %}
+# {{ cookiecutter.source_system | default('') }} → {{ cookiecutter.target_system | default('') }} ({{ mapping_style }})
 
 import os
 

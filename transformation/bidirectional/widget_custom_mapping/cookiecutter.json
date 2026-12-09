@@ -1,0 +1,17 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "transformation",
+  "_bidirectional": "yes",
+  "_mapping_style": "widget_custom_mapping",
+  "source_system": "",
+  "target_system": "",
+  "write_source_system": "",
+  "write_target_system": "",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):",
+    "source_system": "IMPORT job — upstream (comments only):",
+    "target_system": "IMPORT job — downstream (comments only):",
+    "write_source_system": "EXPORT job — upstream (comments only):",
+    "write_target_system": "EXPORT job — downstream (comments only):"
+  }
+}
