@@ -1,9 +1,5 @@
 gluestick>=3.0.22
 pandas
-pytest
-ruff
-tox
-ty
 {%- set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) -%}
 {%- if mapping_style == "unified_schema_accounting" %}
 

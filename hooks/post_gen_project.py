@@ -376,6 +376,8 @@ def main() -> None:
         "reference_data",
         "stream_pairs.json",
         "stream_handlers.py",
+        "tox.ini",
+        "pyproject.toml",
     ):
         _remove(os.path.join(project, stale))
 
