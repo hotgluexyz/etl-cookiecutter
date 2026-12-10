@@ -1,0 +1,9 @@
+{
+  "template": [
+    "One direction — single import or export job (one-way)",
+    "Both directions — separate import and export jobs (bidirectional)"
+  ],
+  "__prompts__": {
+    "template": "Does data move one way or both ways between connectors?"
+  }
+}

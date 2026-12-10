@@ -1,0 +1,17 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "transformation",
+  "_bidirectional": "no",
+  "_mapping_style": "unified_schema_ecommerce",
+  "source_system": "",
+  "target_system": "",
+  "input_streams": "",
+  "output_streams": "",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):",
+    "source_system": "Upstream system name (where sync input files come from), e.g. quickbooks:",
+    "target_system": "Downstream system name (where this job sends output), e.g. snowflake:",
+    "input_streams": "Stream names in sync input (comma-separated):",
+    "output_streams": "hotglue-models class names (Order, Product, …), paired by index with input:"
+  }
+}

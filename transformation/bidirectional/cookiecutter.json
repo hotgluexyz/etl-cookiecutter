@@ -1,0 +1,12 @@
+{
+  "template": [
+    "Fixed mapping (fixed_mapping)",
+    "Hotglue widget custom mapping (widget_custom_mapping)",
+    "Hotglue unified accounting schema (unified_schema_accounting)",
+    "Hotglue unified CRM schema (unified_schema_crm)",
+    "Hotglue unified ecommerce schema (unified_schema_ecommerce)"
+  ],
+  "__prompts__": {
+    "template": "Where do field mappings live?"
+  }
+}

@@ -1,7 +1,4 @@
-# Source: {{ cookiecutter.source_system }}
-# Target: {{ cookiecutter.target_system }}
-# Read tables: {{ cookiecutter.input_tables }}
-# Transform to tables: {{ cookiecutter.output_tables }}
+# Kind: basic — add source/target/stream notes here as you build the script.
 
 import os
 
@@ -20,7 +17,7 @@ def transform(df: pd.DataFrame) -> pd.DataFrame:
 
 def run() -> None:
     reader = gs.Reader(INPUT_DIR)
-    for stream in eval(str(reader)):
+    for stream in reader.input_files:
         df = reader.get(stream, catalog_types=True)
         if df is None or df.empty:
             continue

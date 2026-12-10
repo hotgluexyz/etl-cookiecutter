@@ -1,0 +1,7 @@
+{
+  "repo_name": "my-etl-script",
+  "_script_kind": "basic",
+  "__prompts__": {
+    "repo_name": "Project folder name (new directory for this repo):"
+  }
+}

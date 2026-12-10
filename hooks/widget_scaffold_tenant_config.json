@@ -1,0 +1,14 @@
+{
+  "hotglue_mapping": {
+    "mapping": {
+      "exampleFlow": {
+        "customers/Contact": {
+          "externalId": "id"
+        },
+        "invoices/Invoice": {
+          "externalId": "id"
+        }
+      }
+    }
+  }
+}

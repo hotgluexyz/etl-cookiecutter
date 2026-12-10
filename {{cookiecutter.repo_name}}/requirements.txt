@@ -1,6 +1,17 @@
-gluestick
-pandas
+gluestick>=3.0.22
+pandas==1.3.5
 pytest
 ruff
 tox
 ty
+{%- set mapping_style = cookiecutter._mapping_style | default(cookiecutter.mapping_style | default('fixed_mapping')) -%}
+{%- if mapping_style == "unified_schema_accounting" %}
+
+hotglue-models-accounting @ git+https://gitlab.com/hotglue/hotglue-models-accounting.git@v2
+{%- elif mapping_style == "unified_schema_crm" %}
+
+hotglue-models-crm @ git+https://gitlab.com/hotglue/hotglue-models-crm.git
+{%- elif mapping_style == "unified_schema_ecommerce" %}
+
+hotglue-models-ecommerce @ git+https://gitlab.com/hotglue/hotglue-models-ecommerce.git
+{%- endif %}

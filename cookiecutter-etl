@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Run this template with the newest cookiecutter on your machine (nested prompts)."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from _cookiecutter_resolve import ensure_supported_runtime  # noqa: E402
+
+
+def main() -> None:
+    _exe, version = ensure_supported_runtime()
+    print(f"Using generate_etl.py (cookiecutter {version[0]}.{version[1]} on PATH)")
+    subprocess.run([sys.executable, str(ROOT / "generate_etl.py"), *sys.argv[1:]], check=True)
+
+
+if __name__ == "__main__":
+    main()
